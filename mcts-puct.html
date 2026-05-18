@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCTS și PUCT</title>
+  <link rel="stylesheet" href="assets/style.css">
+  </head>
+<body>
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">AlphaZero-FAP</a>
+    <div class="nav-links">
+      <a href="mdp-rl.html">MDP &amp; RL</a>
+      <a href="alphazero-network.html">Rețea</a>
+      <a href="mcts-puct.html">MCTS</a>
+      <a href="fap-model.html">FAP</a>
+      <a href="alphazero-fap.html">Adaptare</a><a href="results.html">Rezultate</a>
+    </div>
+  </div>
+</nav>
+<main class="container">
+
+<section class="hero">
+  <div class="eyebrow">03 · căutare ghidată</div>
+  <h1>MCTS și PUCT</h1>
+  <p class="lead">MCTS verifică politica rețelei prin simulări și produce o politică de căutare mai informată.</p>
+</section>
+
+<section class="section">
+  <h2>1. Ideea fundamentală</h2>
+  <div class="callout green">
+    <p><strong>Nu folosim direct politica rețelei. O verificăm prin căutare.</strong> Rețeaua este rapidă, dar poate supraestima o acțiune sau rata o continuare importantă.</p>
+  </div>
+  <div class="flow">
+    <span class="node">stare <img class="mathimg inline" src="assets/formulas/9ad354d3aa24.svg" alt="s"/></span><span class="arrow">→</span>
+    <span class="node">rețea <img class="mathimg inline" src="assets/formulas/212c982c1841.svg" alt="f_\theta"/></span><span class="arrow">→</span>
+    <span class="node">MCTS</span><span class="arrow">→</span>
+    <span class="node">politică rafinată</span>
+  </div>
+
+  <div class="diagram-svg" style="margin-top:18px" aria-label="Arbore MCTS cu ramuri vizitate">
+    <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id="gm" width="26" height="26" patternUnits="userSpaceOnUse">
+          <path d="M 26 0 L 0 0 0 26" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#gm)"/>
+
+      <!-- column headers -->
+      <text x="100" y="32" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" letter-spacing="3" fill="#a9b7d0">RADACINA</text>
+      <text x="360" y="32" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" letter-spacing="3" fill="#a9b7d0">RAMURI · vizite</text>
+      <text x="610" y="32" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" letter-spacing="3" fill="#67e8a5">FRUNZE · rafinare</text>
+
+      <!-- lines root -> branches -->
+      <g stroke="#3a4870" stroke-width="1.3" fill="none">
+        <line x1="100" y1="160" x2="360" y2="70"/>
+        <line x1="100" y1="160" x2="360" y2="250"/>
+        <line x1="100" y1="160" x2="360" y2="290"/>
+      </g>
+      <line x1="100" y1="160" x2="360" y2="160" stroke="#67e8a5" stroke-width="3"/>
+
+      <!-- lines hot branch -> leaves -->
+      <g stroke="#67e8a5" stroke-width="2.5" fill="none">
+        <line x1="360" y1="160" x2="610" y2="80"/>
+        <line x1="360" y1="160" x2="610" y2="160"/>
+        <line x1="360" y1="160" x2="610" y2="240"/>
+      </g>
+
+      <!-- root node -->
+      <g><circle cx="100" cy="160" r="32" fill="#eef4ff"/><text x="100" y="167" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-style="italic" font-weight="700" fill="#0b1020">s</text></g>
+
+      <!-- branch nodes -->
+      <g>
+        <circle cx="360" cy="70"  r="28" fill="#3a4870"/><text x="360" y="76" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#eef4ff">28</text>
+        <circle cx="360" cy="160" r="28" fill="#67e8a5"/><text x="360" y="166" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#0b1020">65</text>
+        <circle cx="360" cy="250" r="28" fill="#3a4870"/><text x="360" y="256" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#eef4ff">12</text>
+        <circle cx="360" cy="290" r="0" fill="#3a4870"/>
+      </g>
+
+      <!-- leaf nodes (hot's children) -->
+      <g>
+        <circle cx="610" cy="80"  r="28" fill="#67e8a5"/><text x="610" y="86" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#0b1020">32</text>
+        <circle cx="610" cy="160" r="28" fill="#67e8a5"/><text x="610" y="166" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#0b1020">25</text>
+        <circle cx="610" cy="240" r="28" fill="#67e8a5"/><text x="610" y="246" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#0b1020">8</text>
+      </g>
+
+      <text x="360" y="312" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-style="italic" fill="#67e8a5">ramurile vizitate mai des sunt cele promițătoare</text>
+    </svg>
+  </div>
+</section>
+
+<section id="stats" class="section">
+  <h2>2. Statisticile arborelui</h2>
+  <table>
+    <thead><tr><th>Simbol</th><th>Semnificație</th><th>Rol</th></tr></thead>
+    <tbody>
+      <tr><td><img class="mathimg inline" src="assets/formulas/05922d0db6ae.svg" alt="N(s,a)"/></td><td>numărul de vizite ale acțiunii <img class="mathimg inline" src="assets/formulas/6091c0763073.svg" alt="a"/> din starea <img class="mathimg inline" src="assets/formulas/9ad354d3aa24.svg" alt="s"/></td><td>cât de mult a fost testată acțiunea</td></tr>
+      <tr><td><img class="mathimg inline" src="assets/formulas/2af34eb5c1f0.svg" alt="W(s,a)"/></td><td>suma valorilor obținute prin acea acțiune</td><td>acumulează rezultatele simulărilor</td></tr>
+      <tr><td><img class="mathimg inline" src="assets/formulas/b9aceecd0e8a.svg" alt="Q(s,a)=\frac{W(s,a)}{N(s,a)}"/></td><td>valoarea medie empirică</td><td>termenul de exploatare</td></tr>
+      <tr><td><img class="mathimg inline" src="assets/formulas/aa2b340826a5.svg" alt="P(s,a)"/></td><td>priorul dat de rețea</td><td>ghidează căutarea</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="puct" class="section">
+  <h2>3. Formula PUCT</h2>
+  <div class="formula-card">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/a6cec62e6549.svg" alt="a^*=\arg\max_a\left[Q(s,a)+c_{\mathrm{puct}}\,P(s,a)\,\frac{\sqrt{N(s)}}{1+N(s,a)}\right]" /></div></div>
+    <p>PUCT alege acțiunea cu cel mai mare scor, combinând exploatarea și explorarea ghidată de rețea.</p>
+  </div>
+
+  <div class="eq-row">
+    <span class="chip cyan">exploatare · Q(s,a)</span>
+    <span class="chip violet">prior · P(s,a)</span>
+    <span class="chip orange">explorare · √N(s)/(1+N(s,a))</span>
+  </div>
+
+  <div class="symbol-list">
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/f9df4a1a73d2.svg" alt="a^*"/></b> — acțiunea selectată.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/213b3977eb0e.svg" alt="\arg\max_a"/></b> — alegem acțiunea care maximizează scorul.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/c8251a3ddc8d.svg" alt="Q(s,a)"/></b> — exploatare: valoare medie observată.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/aa2b340826a5.svg" alt="P(s,a)"/></b> — priorul rețelei.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/4d5a316b62c9.svg" alt="N(s)"/></b> — totalul vizitelor: <img class="mathimg inline" src="assets/formulas/1b7c2fc7eca6.svg" alt="N(s)=\sum_b N(s,b)"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/05922d0db6ae.svg" alt="N(s,a)"/></b> — vizitele acțiunii <img class="mathimg inline" src="assets/formulas/6091c0763073.svg" alt="a"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/3923176e9c47.svg" alt="c_{\mathrm{puct}}"/></b> — constantă de explorare.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/dae33564bded.svg" alt="\frac{\sqrt{N(s)}}{1+N(s,a)}"/></b> — bonus pentru acțiuni puțin vizitate.</div>
+  </div>
+  <div class="callout orange">
+    <p><strong>Interpretare:</strong> <img class="mathimg inline" src="assets/formulas/4bef9dc70e91.svg" alt="Q"/> spune ce a mers bine, <img class="mathimg inline" src="assets/formulas/56e34730b143.svg" alt="P"/> spune ce recomandă rețeaua, iar termenul cu vizite spune ce nu am explorat suficient.</p>
+  </div>
+</section>
+
+<section id="visit-policy" class="section">
+  <h2>4. Politica produsă de MCTS</h2>
+  <div class="formula-card small">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/a13ff9f01428.svg" alt="\pi_{\mathrm{visit}}(a\mid s)=\frac{N(s,a)}{\sum_b N(s,b)}" /></div></div>
+    <p>După simulări, distribuția vizitelor devine politica țintă pentru antrenarea rețelei.</p>
+  </div>
+  <div class="symbol-list">
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/6e50f20f02b5.svg" alt="\pi_{\mathrm{visit}}(a\mid s)"/></b> — probabilitatea dată acțiunii <img class="mathimg inline" src="assets/formulas/6091c0763073.svg" alt="a"/> de căutare.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/05922d0db6ae.svg" alt="N(s,a)"/></b> — vizitele acțiunii <img class="mathimg inline" src="assets/formulas/6091c0763073.svg" alt="a"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/2352f49c8790.svg" alt="\sum_b N(s,b)"/></b> — totalul vizitelor peste toate acțiunile.</div>
+    <div class="symbol"><b>Idee</b> — acțiunile vizitate des sunt considerate mai promițătoare.</div>
+  </div>
+</section>
+
+<section id="fap-backprop" class="section">
+  <h2>5. Observație pentru FAP</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Joc zero-sum</h3>
+      <p>Valoarea se schimbă de perspectivă între jucători.</p>
+      <div class="formula-card small"><div class="math"><div class="mathimg display"><img src="assets/formulas/771755ddfd41.svg" alt="v\leftarrow -v" /></div></div></div>
+    </div>
+    <div class="card">
+      <h3>FAP single-agent</h3>
+      <p>Nu există adversar, deci valoarea rămâne în aceeași perspectivă.</p>
+      <div class="formula-card small"><div class="math"><div class="mathimg display"><img src="assets/formulas/09fcd20adc76.svg" alt="v\leftarrow v" /></div></div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="footer">
+  <div class="container">
+    <p><strong>AlphaZero-FAP Docs</strong> · pagini de detaliu pentru prezentare. Fiecare formulă este explicată pe componente.</p>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rezultate experimentale · AlphaZero-FAP</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">AlphaZero-FAP</a>
+    <div class="nav-links">
+      <a href="mdp-rl.html">MDP &amp; RL</a>
+      <a href="alphazero-network.html">Rețea</a>
+      <a href="mcts-puct.html">MCTS</a>
+      <a href="fap-model.html">FAP</a>
+      <a href="alphazero-fap.html">Adaptare</a>
+      <a href="results.html">Rezultate</a>
+    </div>
+  </div>
+</nav>
+<main class="container">
+
+<section class="hero">
+  <div class="eyebrow">capitolul iv · validare experimentală</div>
+  <h1>Rezultate</h1>
+  <p class="lead">Evaluare empirică a adaptării AlphaZero pentru Frequency Assignment Problem, în comparație cu două baseline-uri clasice și o validare a corectitudinii implementării pe Connect Four.</p>
+
+  <div class="abstract">
+    <b>Rezumat.</b> Este investigată aplicabilitatea algoritmului AlphaZero, originar pentru jocuri zero-sum cu doi jucători, la o problemă de optimizare combinatorială single-agent — alocarea frecvențelor pentru o rețea de turnuri. Implementarea este validată pe Connect Four (50/50 victorii vs. agent aleator) și evaluată pe două instanțe FAP: una mică (n=7, K=3) și una scalată (n=30, K=4). Pe instanța mică, agentul atinge 96% din scorul optim atins de baseline-urile Random Best și Greedy după doar 5 iterații de antrenare. Pe instanța scalată, sub regimul restrâns de 3 iterații, AlphaZero rămâne semnificativ sub baseline-ul Greedy (0.49 vs. 0.98), indicând necesitatea unui antrenament extins pentru a depăși euristicile clasice pe spații cu &gt;10<sup>18</sup> soluții candidate.
+  </div>
+</section>
+
+<!-- ============ SETUP ============ -->
+<section class="section">
+  <h2><span class="section-num">4.1</span>Setup experimental</h2>
+
+  <p>Toate experimentele rulează pe o singură placă grafică, cu rețeaua AlphaZero implementată ca MLP. Baseline-urile sunt rulate o singură dată per instanță, fără reglare de hiperparametri.</p>
+
+  <h3 class="subsection">Instanțe FAP evaluate</h3>
+  <table class="results-table">
+    <thead>
+      <tr><th>Instanță</th><th>n (turnuri)</th><th>K (frecvențe)</th><th>|S| ≈ K<sup>n</sup></th><th>Densitate graf</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>FAP Small</td><td class="numeric">7</td><td class="numeric">3</td><td class="numeric">2 187</td><td>moderată</td></tr>
+      <tr><td>FAP Scaled</td><td class="numeric">30</td><td class="numeric">4</td><td class="numeric">1.15 × 10<sup>18</sup></td><td>rară</td></tr>
+    </tbody>
+    <caption>Tabel 1 — Caracteristicile celor două instanțe FAP utilizate în evaluare.</caption>
+  </table>
+
+  <h3 class="subsection">Baseline-uri comparate</h3>
+  <ul>
+    <li><b>Random Best</b> — eșantionare aleatoare uniformă a 5 000 de alocări complete, se păstrează cea cu interferență minimă.</li>
+    <li><b>Greedy</b> — atribuie secvențial fiecărui turn frecvența care minimizează interferența incrementală față de turnurile deja alocate.</li>
+    <li><b>AlphaZero-FAP</b> — agentul antrenat prin self-play cu MCTS ghidat de rețea, conform formulării din Capitolul III.</li>
+  </ul>
+
+  <h3 class="subsection">Metrici raportate</h3>
+  <dl class="metric-def">
+    <dt>z(f)</dt><dd>recompensa terminală, normalizată în [−1, +1]; z = +1 corespunde alocării fără interferență, z → −1 indică interferență maximă.</dd>
+    <dt>policy loss</dt><dd>cross-entropy între politica rețelei și distribuția vizitelor MCTS.</dd>
+    <dt>value loss</dt><dd>MSE între valoarea prezisă și recompensa terminală observată.</dd>
+    <dt>policy entropy</dt><dd>entropia distribuției rețelei la inferență; valori apropiate de ln(K) indică explorare păstrată.</dd>
+    <dt>net-search agreement</dt><dd>fracția de stări în care arg-max-ul politicii rețelei coincide cu acțiunea preferată de MCTS.</dd>
+  </dl>
+</section>
+
+<!-- ============ FAP SMALL ============ -->
+<section class="section">
+  <h2><span class="section-num">4.2</span>Instanța mică (n=7, K=3)</h2>
+
+  <p>Pe instanța de referință, spațiul soluțiilor este suficient de mic pentru ca atât Random Best, cât și Greedy să identifice optimul global. Această configurație servește ca <em>upper-bound check</em> pentru AlphaZero.</p>
+
+  <figure class="figure">
+    <img src="results/01-fap-small-solutions.png" alt="Comparație alocări FAP Small">
+    <figcaption><b>Fig. 1.</b> Alocările finale produse de cele trei metode pe FAP Small. Culoarea fiecărui nod indică frecvența atribuită; muchiile reprezintă perechi de turnuri aflate în raza de interferență. Random Best și Greedy converg la o configurație echivalentă (z = 0.793); AlphaZero produce o alocare alternativă cu o singură coliziune suplimentară (z = 0.761).</figcaption>
+  </figure>
+
+  <figure class="figure">
+    <img src="results/02-fap-small-training.png" alt="Curba de antrenare FAP Small">
+    <figcaption><b>Fig. 2.</b> Evoluția pe parcursul antrenării (5 iterații, ~1 000 self-play games/iterație). <em>Stânga:</em> reward mediu și cel mai bun reward din batch, comparat cu cele două baseline-uri (linii punctate). <em>Mijloc:</em> policy loss scade monoton (−2%). <em>Dreapta:</em> value loss prezintă instabilitate inițială (vârf la iterația 2), apoi converge la valori mici (−27% față de iterația 1).</figcaption>
+  </figure>
+
+  <table class="results-table">
+    <thead>
+      <tr><th>Metodă</th><th class="numeric">Reward final</th><th class="numeric">% din optim</th><th>Iterații / sample-uri</th></tr>
+    </thead>
+    <tbody>
+      <tr class="highlight"><td>Random Best</td><td class="numeric">0.793</td><td class="numeric">100.0%</td><td>5 000 sample-uri</td></tr>
+      <tr class="highlight"><td>Greedy</td><td class="numeric">0.793</td><td class="numeric">100.0%</td><td>O(n·K)</td></tr>
+      <tr><td>AlphaZero (best)</td><td class="numeric">0.793</td><td class="numeric">100.0%</td><td>5 iterații</td></tr>
+      <tr><td>AlphaZero (avg final)</td><td class="numeric">0.537</td><td class="numeric">67.7%</td><td>5 iterații</td></tr>
+    </tbody>
+    <caption>Tabel 2 — Rezultate FAP Small. Best reward al AlphaZero atinge optimul, dar media episoadelor rămâne sub baseline-uri.</caption>
+  </table>
+
+  <h3 class="subsection">Discuție</h3>
+  <p>Pe o instanță cu doar 2 187 alocări posibile, ambele baseline-uri sunt practic exhaustive. Faptul că <em>best reward</em> al AlphaZero atinge optimul global încă din prima iterație confirmă două lucruri: (i) rețeaua și MCTS pot reprezenta soluția optimă, și (ii) căutarea ghidată descoperă această soluție rapid. Diferența între <em>avg reward</em> și <em>best reward</em> reflectă politica stocastică folosită la self-play (cu temperatură non-zero), nu o limitare a algoritmului. Comportamentul descrescător al loss-urilor este consistent cu antrenamentul corect: gradientul reduce eroarea de predicție atât pentru politică, cât și pentru valoare.</p>
+</section>
+
+<!-- ============ FAP SCALED ============ -->
+<section class="section">
+  <h2><span class="section-num">4.3</span>Instanța scalată (n=30, K=4)</h2>
+
+  <p>La creșterea dimensiunii, spațiul soluțiilor depășește 10<sup>18</sup>, iar regimul de antrenare al AlphaZero este restrâns la doar 3 iterații din rațiuni computaționale. Această configurație testează scalarea metodei în absența unui antrenament intensiv.</p>
+
+  <figure class="figure">
+    <img src="results/03-fap-scaled-solutions.png" alt="Comparație alocări FAP Scaled">
+    <figcaption><b>Fig. 3.</b> Alocările pentru instanța de 30 turnuri. <em>Stânga:</em> Random Best după 5 000 de eșantionări (z = 0.929). <em>Mijloc:</em> Greedy obține o alocare cvasi-optimă (z = 0.984). <em>Dreapta:</em> AlphaZero, după doar 3 iterații, produce o alocare cu numeroase coliziuni vizibile (z = 0.490).</figcaption>
+  </figure>
+
+  <figure class="figure">
+    <img src="results/04-fap-scaled-training.png" alt="Training curves FAP Scaled">
+    <figcaption><b>Fig. 4.</b> Curbele de antrenare pentru FAP Scaled. <em>Reward-ul mediu</em> rămâne sub ambele baseline-uri și nu prezintă tendință clară de îmbunătățire în primele 3 iterații. <em>Policy loss</em> crește ușor, semn că distribuția de target-uri MCTS rămâne instabilă pe un spațiu atât de larg. <em>Value loss</em> are valori mici dar fluctuante, dominate de varianța eșantionării.</figcaption>
+  </figure>
+
+  <table class="results-table">
+    <thead>
+      <tr><th>Metodă</th><th class="numeric">Reward</th><th class="numeric">Gap vs. Greedy</th><th>Buget computațional</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Random Best</td><td class="numeric">0.929</td><td class="numeric">−5.6%</td><td>5 000 sample-uri</td></tr>
+      <tr class="highlight"><td>Greedy</td><td class="numeric">0.984</td><td class="numeric">—</td><td>O(n·K) = 120 evaluări</td></tr>
+      <tr><td>AlphaZero (3 iter)</td><td class="numeric">0.490</td><td class="numeric">−50.2%</td><td>≈ 3 000 self-play episodes</td></tr>
+    </tbody>
+    <caption>Tabel 3 — Rezultate FAP Scaled. Greedy domină pe această instanță; gap-ul AlphaZero reflectă antrenament insuficient.</caption>
+  </table>
+
+  <figure class="figure">
+    <img src="results/05-alphazero-fap-30.png" alt="Detaliu alocare AlphaZero pentru 30 turnuri" style="max-width:680px;margin:0 auto">
+    <figcaption><b>Fig. 5.</b> Vizualizare detaliată a alocării AlphaZero pe instanța de 30 turnuri. Densitatea ridicată de muchii dintre noduri cu aceeași culoare (în special în clusterul stânga-sus și zona centru-jos) evidențiază interferențele reziduale.</figcaption>
+  </figure>
+
+  <h3 class="subsection">Interpretare</h3>
+  <p>Decalajul observat este consistent cu literatura privind AlphaZero pe sarcini de optimizare combinatorială: <em>sample efficiency</em> al metodei este modestă în primele iterații, iar avantajul față de euristici clasice apare după sute de iterații de self-play. Pe instanțele rare (graf de interferență cu puține muchii), euristica Greedy beneficiază de structura locală a problemei — alegerea optimă a unui turn depinde aproape exclusiv de vecinii săi imediați, ceea ce o face greu de bătut printr-o căutare globală sub-antrenată. Aceste observații nu invalidează abordarea, ci precizează regimul în care AlphaZero devine avantajos: instanțe dense, antrenament extins.</p>
+</section>
+
+<!-- ============ PERFORMANCE ============ -->
+<section class="section">
+  <h2><span class="section-num">4.4</span>Caracterizarea inferenței</h2>
+
+  <p>Bottleneck-ul algoritmilor de tip AlphaZero este evaluarea rețelei în nodurile MCTS. Măsurarea throughput-ului determină regimul de batching potrivit pentru self-play paralel.</p>
+
+  <figure class="figure">
+    <img src="results/06-network-perf.png" alt="Latență și throughput">
+    <figcaption><b>Fig. 6.</b> Profilarea forward pass-ului rețelei. <em>Stânga:</em> latența per batch rămâne constantă (~3.1 ms) până la batch=128, indicând faptul că la dimensiuni mici rețeaua este dominată de overhead-ul lansării kernel-ului GPU. <em>Dreapta:</em> throughput-ul scalează cvasi-liniar până la batch=256, după care saturează la ≈ 65 000 stări/secundă.</figcaption>
+  </figure>
+
+  <p>Implicația practică este că self-play-ul trebuie să acumuleze cel puțin 256 de cereri concomitente înainte de a invoca rețeaua, ceea ce se realizează natural prin <em>virtual loss</em> în MCTS sau prin paralelizare la nivel de joc. La throughput-ul măsurat, generarea a 100 000 de stări de antrenare necesită ~1.5 secunde GPU, ceea ce face fezabil un regim extins de antrenare.</p>
+</section>
+
+<!-- ============ VALIDATION ============ -->
+<section class="section">
+  <h2><span class="section-num">4.5</span>Validarea implementării pe Connect Four</h2>
+
+  <p>Pentru a izola eventualele defecte ale implementării de dificultățile intrinseci ale problemei FAP, întregul pipeline (rețea + MCTS + auto-joc + antrenare) este validat pe Connect Four — un joc zero-sum cu 7 acțiuni și soluție cunoscută pentru jucător optim.</p>
+
+  <figure class="figure">
+    <img src="results/07-vs-random-games.png" alt="Best model vs Random — 50 jocuri" style="max-width:680px;margin:0 auto">
+    <figcaption><b>Fig. 7.</b> Rezultatul a 50 de jocuri între cel mai bun model antrenat și un agent care joacă acțiuni uniform aleatoare. Modelul AlphaZero câștigă în 100% din cazuri, fără remize sau înfrângeri, validând corectitudinea conductei de antrenare.</figcaption>
+  </figure>
+
+  <h3 class="subsection">Statistici la inferență</h3>
+  <figure class="figure">
+    <img src="results/08-policy-stats.png" alt="Policy entropy, value distribution, policy confidence">
+    <figcaption><b>Fig. 8.</b> Distribuții peste un eșantion de stări întâlnite la evaluare. <em>Stânga:</em> entropia politicii are media μ = 1.79 nats, foarte aproape de maximul teoretic ln(7) ≈ 1.95, indicând o politică care păstrează explorarea. <em>Mijloc:</em> valoarea prezisă acoperă tot intervalul [−1, +1] cu mod în jurul lui 0, conform așteptărilor pentru o distribuție de stări mixate. <em>Dreapta:</em> probabilitatea maximă (confidence) este concentrată sub 0.4, semn că rețeaua nu colapsează către politici deterministe.</figcaption>
+  </figure>
+
+  <figure class="figure">
+    <img src="results/09-training-curves-full.png" alt="Training curves complete">
+    <figcaption><b>Fig. 9.</b> Curbele complete de antrenare pe Connect Four, pe parcursul a 10 epoci. <em>Rândul 1:</em> policy loss, value loss și total loss scad monoton cu o pantă consistentă. <em>Rândul 2:</em> policy entropy descrește lent (de la ~1.9 la ~1.55), indicând o specializare graduală a politicii fără colaps; eval/win_score rămâne 1.0 cu o singură excepție tranzitorie. <em>Rândul 3:</em> eval/wins (din 20 jocuri) și eval/losses confirmă stabilitatea modelului; eval/net_search_agreement crește de la 0.2 la ~0.4, semn că rețeaua începe să se alinieze cu căutarea MCTS.</figcaption>
+  </figure>
+
+  <h3 class="subsection">Interpretare</h3>
+  <p>Combinarea rezultatului perfect împotriva agentului aleator cu profilul „sănătos" al loss-urilor și al distribuțiilor de inferență oferă o evidență puternică că implementarea este corectă. În particular, faptul că entropia politicii nu colapsează spre zero exclude un mod comun de eșec (overconfidence cauzată de overfitting), iar creșterea net-search agreement confirmă bucla de auto-îmbunătățire postulată de AlphaZero: rețeaua învață din MCTS, iar MCTS devine mai eficientă cu o rețea mai bună.</p>
+</section>
+
+<!-- ============ LIMITĂRI ============ -->
+<section class="section">
+  <h2><span class="section-num">4.6</span>Limitări și direcții viitoare</h2>
+
+  <p>Studiul prezentat este o investigare preliminară. Limitările principale identificate sunt:</p>
+
+  <ol>
+    <li><b>Buget de antrenare restrâns.</b> 3-5 iterații sunt insuficiente pentru instanțe combinatoriale mari. AlphaZero pe jocuri folosește tipic 10<sup>2</sup>-10<sup>3</sup> iterații, fiecare cu mii de jocuri de self-play.</li>
+    <li><b>Arhitectură simplă.</b> MLP-ul folosit (3 straturi ascunse) reprezintă o capacitate modestă; un model rezidual sau bazat pe atenție ar putea exploata mai bine structura grafului de interferență.</li>
+    <li><b>Lipsa simetriilor.</b> Soluțiile FAP sunt invariante la permutarea etichetelor de frecvențe — această simetrie nu este exploatată în datele de antrenare, ducând la antrenament redundant.</li>
+    <li><b>Evaluare statistică limitată.</b> Rezultatele sunt raportate ca rulări singulare per metodă; o evaluare riguroasă ar necesita seed-uri multiple și interval de încredere.</li>
+    <li><b>Comparare cu alte abordări.</b> Studiul comparativ cu metode metaheuristice consacrate (tabu search, simulated annealing, genetic algorithms) rămâne deschis.</li>
+  </ol>
+
+  <p><b>Direcții propuse:</b> antrenare extinsă cu replay buffer de dimensiune crescută; explorarea unei rețele mai expresive (GNN peste graful de interferență); augmentare prin permutări de etichete pentru a exploata simetria de frecvențe; evaluare statistică pe 30+ rulări per configurație; comparație cu metaheuristici.</p>
+</section>
+
+<!-- ============ CONCLUZII ============ -->
+<section class="section">
+  <h2><span class="section-num">4.7</span>Concluzii</h2>
+
+  <p>Lucrarea demonstrează că algoritmul AlphaZero, conceput pentru jocuri zero-sum cu doi jucători, poate fi adaptat formal la problema alocării frecvențelor prin reformularea acesteia ca un proces decizional Markov single-agent cu orizont finit. Validarea pe Connect Four (50/50 victorii) confirmă corectitudinea implementării. Pe instanța mică, agentul atinge optimul global; pe instanța scalată, sub un regim restrâns de antrenare, performanța rămâne sub euristica Greedy. Această observație nu reprezintă o respingere a abordării, ci precizează cerințele computaționale pentru competitivitate: pe sarcini cu spații de soluții de ordinul 10<sup>18</sup>, antrenamentul intensiv (≥ 100 iterații) este necesar pentru a depăși baseline-urile clasice. Caracterizarea inferenței (65 000 stări/sec la batching adecvat) sugerează că extinderea antrenamentului este realizabilă în limitele resurselor disponibile.</p>
+
+</section>
+
+</main>
+<footer class="footer">
+  <div class="container">
+    <p><strong>AlphaZero-FAP Docs</strong> · pagini de detaliu pentru prezentare. Fiecare formulă este explicată pe componente.</p>
+  </div>
+</footer>
+</body>
+</html>

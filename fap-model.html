@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modelarea FAP</title>
+  <link rel="stylesheet" href="assets/style.css">
+  </head>
+<body>
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">AlphaZero-FAP</a>
+    <div class="nav-links">
+      <a href="mdp-rl.html">MDP &amp; RL</a>
+      <a href="alphazero-network.html">Rețea</a>
+      <a href="mcts-puct.html">MCTS</a>
+      <a href="fap-model.html">FAP</a>
+      <a href="alphazero-fap.html">Adaptare</a><a href="results.html">Rezultate</a>
+    </div>
+  </div>
+</nav>
+<main class="container">
+
+<section class="hero">
+  <div class="eyebrow">04 · aplicația</div>
+  <h1>Modelarea problemei FAP</h1>
+  <p class="lead">Frequency Assignment Problem cere atribuirea frecvențelor către turnuri astfel încât interferența totală să fie minimă.</p>
+</section>
+
+<section id="definition" class="section">
+  <h2>1. Datele problemei</h2>
+  <div class="grid-2">
+    <div class="diagram-svg" aria-label="Graf de 6 turnuri cu interferențe">
+      <svg viewBox="0 0 420 320" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="g2" width="26" height="26" patternUnits="userSpaceOnUse">
+            <path d="M 26 0 L 0 0 0 26" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+          </pattern>
+          <symbol id="tw2" viewBox="-18 -22 36 44">
+            <path d="M -10 -16 Q -14 -22 -10 -28 M -5 -14 Q -8 -19 -5 -24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 10 -16 Q 14 -22 10 -28 M 5 -14 Q 8 -19 5 -24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+            <line x1="-8" y1="14" x2="0" y2="-14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="8" y1="14" x2="0" y2="-14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="-5" y1="2" x2="5" y2="2" stroke="currentColor" stroke-width="1.6"/>
+            <line x1="-3" y1="-6" x2="3" y2="-6" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="0" cy="-15" r="2.4" fill="currentColor"/>
+            <rect x="-11" y="13" width="22" height="3" rx="1.2" fill="currentColor"/>
+          </symbol>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#g2)"/>
+        <g stroke="#5a6c9a" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7" fill="none">
+          <line x1="210" y1="50"  x2="340" y2="120"/>
+          <line x1="340" y1="120" x2="340" y2="220"/>
+          <line x1="340" y1="220" x2="210" y2="290"/>
+          <line x1="210" y1="290" x2="80"  y2="220"/>
+          <line x1="80"  y1="220" x2="80"  y2="120"/>
+          <line x1="80"  y1="120" x2="210" y2="50"/>
+        </g>
+        <g stroke="#ff6b8a" stroke-width="3" stroke-linecap="round" opacity="0.95" fill="none">
+          <line x1="210" y1="50"  x2="340" y2="220"/>
+          <line x1="210" y1="290" x2="80"  y2="120"/>
+          <line x1="340" y1="120" x2="80"  y2="220"/>
+        </g>
+        <g>
+          <g color="#4cc9f0" transform="translate(210 50)"><circle r="22" fill="rgba(76,201,240,0.22)" stroke="#4cc9f0" stroke-width="1.5"/><use href="#tw2" width="32" height="40" x="-16" y="-20"/></g>
+          <g color="#67e8a5" transform="translate(340 120)"><circle r="22" fill="rgba(103,232,165,0.22)" stroke="#67e8a5" stroke-width="1.5"/><use href="#tw2" width="32" height="40" x="-16" y="-20"/></g>
+          <g color="#4cc9f0" transform="translate(340 220)"><circle r="22" fill="rgba(76,201,240,0.22)" stroke="#4cc9f0" stroke-width="1.5"/><use href="#tw2" width="32" height="40" x="-16" y="-20"/></g>
+          <g color="#b388ff" transform="translate(210 290)"><circle r="22" fill="rgba(179,136,255,0.22)" stroke="#b388ff" stroke-width="1.5"/><use href="#tw2" width="32" height="40" x="-16" y="-20"/></g>
+          <g color="#67e8a5" transform="translate(80 220)"><circle r="22" fill="rgba(103,232,165,0.22)" stroke="#67e8a5" stroke-width="1.5"/><use href="#tw2" width="32" height="40" x="-16" y="-20"/></g>
+          <g color="#b388ff" transform="translate(80 120)"><circle r="22" fill="rgba(179,136,255,0.22)" stroke="#b388ff" stroke-width="1.5"/><use href="#tw2" width="32" height="40" x="-16" y="-20"/></g>
+        </g>
+        <g font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#eef4ff" text-anchor="middle">
+          <text x="210" y="86">0</text><text x="340" y="156">1</text><text x="340" y="256">2</text>
+          <text x="210" y="319">3</text><text x="80" y="256">4</text><text x="80" y="156">5</text>
+        </g>
+      </svg>
+      <div class="legend">
+        <span class="li"><span class="dot" style="background:#4cc9f0"></span>freq. A</span>
+        <span class="li"><span class="dot" style="background:#67e8a5"></span>freq. B</span>
+        <span class="li"><span class="dot" style="background:#b388ff"></span>freq. C</span>
+        <span class="li"><span class="bar" style="background:#ff6b8a"></span>interferență</span>
+        <span class="li"><span class="bar dashed"></span>vecini în rază</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>FAP</h3>
+      <ul>
+        <li><img class="mathimg inline" src="assets/formulas/7aeceffec1f9.svg" alt="n"/> turnuri sau emițătoare;</li>
+        <li><img class="mathimg inline" src="assets/formulas/54bd87d633ec.svg" alt="K"/> frecvențe disponibile;</li>
+        <li>distanțe <img class="mathimg inline" src="assets/formulas/24227c14707f.svg" alt="d_{ij}"/> între turnuri;</li>
+        <li>costuri de interferență <img class="mathimg inline" src="assets/formulas/4827290a1534.svg" alt="W_{ij}"/> pentru perechi apropiate.</li>
+      </ul>
+      <div class="callout orange">
+        <p><strong>Obiectiv:</strong> fiecare turn primește o frecvență, iar suma interferențelor trebuie minimizată.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="weights" class="section">
+  <h2>2. Ponderea de interferență</h2>
+  <div class="formula-card">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/fb639dacdafd.svg" alt="W_{ij}=\frac{100}{d_{ij}+1}\;\;\;\mathrm{daca}\;\;d_{ij}<r,\;\;\mathrm{altfel}\;\;0" /></div></div>
+    <p><img class="mathimg inline" src="assets/formulas/4827290a1534.svg" alt="W_{ij}"/> măsoară cât de puternic se pot deranja două turnuri.</p>
+  </div>
+  <div class="symbol-list">
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/c4a829ab9b6b.svg" alt="i,j"/></b> — indicii celor două turnuri.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/24227c14707f.svg" alt="d_{ij}"/></b> — distanța dintre turnul <img class="mathimg inline" src="assets/formulas/6cfd10c5d60a.svg" alt="i"/> și turnul <img class="mathimg inline" src="assets/formulas/e8ceee2b3ad7.svg" alt="j"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/0dc99543dc3d.svg" alt="r"/></b> — pragul sub care turnurile pot interfera.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/622f574d8273.svg" alt="\frac{100}{d_{ij}+1}"/></b> — cost mai mare pentru distanțe mici; <img class="mathimg inline" src="assets/formulas/b718118070bc.svg" alt="+1"/> evită împărțirea la zero.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/c085f2aecc95.svg" alt="i\ne j"/></b> — nu comparăm un turn cu el însuși.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/7b2388c7c2f8.svg" alt="0"/></b> — dacă turnurile sunt departe, perechea nu contribuie.</div>
+  </div>
+</section>
+
+<section id="interference" class="section">
+  <h2>3. Interferența totală</h2>
+  <div class="formula-card">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/6c1c5825dd76.svg" alt="I(f)=\sum_{0\leq i<j<n}W_{ij}\,\mathbb{1}\{f_i=f_j\}" /></div></div>
+    <p>Aceasta este funcția obiectiv: vrem să minimizăm <img class="mathimg inline" src="assets/formulas/175b581b10c1.svg" alt="I(f)"/>.</p>
+  </div>
+
+  <div class="pair-demo">
+    <div class="item">
+      <svg viewBox="0 0 130 64" xmlns="http://www.w3.org/2000/svg">
+        <g color="#ff6b8a"><circle cx="32" cy="32" r="14" fill="rgba(255,107,138,0.25)" stroke="#ff6b8a" stroke-width="1.5"/><text x="32" y="36" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#eef4ff">i</text></g>
+        <g color="#ff6b8a"><circle cx="98" cy="32" r="14" fill="rgba(255,107,138,0.25)" stroke="#ff6b8a" stroke-width="1.5"/><text x="98" y="36" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#eef4ff">j</text></g>
+        <line x1="46" y1="32" x2="84" y2="32" stroke="#ff6b8a" stroke-width="3"/>
+      </svg>
+      <div>aceeași frecvență</div>
+      <div class="score" style="color:#ff6b8a">+ W<sub>ij</sub></div>
+    </div>
+    <div class="item">
+      <svg viewBox="0 0 130 64" xmlns="http://www.w3.org/2000/svg">
+        <g color="#4cc9f0"><circle cx="32" cy="32" r="14" fill="rgba(76,201,240,0.25)" stroke="#4cc9f0" stroke-width="1.5"/><text x="32" y="36" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#eef4ff">i</text></g>
+        <g color="#67e8a5"><circle cx="98" cy="32" r="14" fill="rgba(103,232,165,0.25)" stroke="#67e8a5" stroke-width="1.5"/><text x="98" y="36" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#eef4ff">j</text></g>
+        <line x1="46" y1="32" x2="84" y2="32" stroke="#67e8a5" stroke-width="2" stroke-dasharray="3 3"/>
+      </svg>
+      <div>frecvențe diferite</div>
+      <div class="score" style="color:#67e8a5">+ 0</div>
+    </div>
+  </div>
+
+  <div class="symbol-list">
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/4a204f564b91.svg" alt="f=(f_0,\dots,f_{n-1})"/></b> — alocarea completă de frecvențe.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/feb5eafa10d5.svg" alt="f_i"/></b> — frecvența atribuită turnului <img class="mathimg inline" src="assets/formulas/6cfd10c5d60a.svg" alt="i"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/ba7848c7319c.svg" alt="0\le i<j<n"/></b> — fiecare pereche de turnuri o singură dată.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/4827290a1534.svg" alt="W_{ij}"/></b> — penalizarea potențială dintre turnuri.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/9677d7d4955a.svg" alt="\mathbb{1}\{f_i=f_j\}"/></b> — indicator: 1 dacă frecvențele sunt egale, 0 altfel.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/175b581b10c1.svg" alt="I(f)"/></b> — suma penalizărilor active.</div>
+  </div>
+  <div class="callout green">
+    <p><strong>Exemplu verbal:</strong> dacă două turnuri apropiate au aceeași frecvență, indicatorul este 1 și plătim costul <img class="mathimg inline" src="assets/formulas/4827290a1534.svg" alt="W_{ij}"/>. Dacă au frecvențe diferite, indicatorul este 0.</p>
+  </div>
+</section>
+
+<section id="reward" class="section">
+  <h2>4. Recompensa terminală</h2>
+  <div class="formula-card">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/de8cce2cdbb9.svg" alt="z(f)=\operatorname{clip}_{[-1,1]}\left(1-2\frac{I(f)}{I_{\max}+10^{-5}}\right)" /></div></div>
+    <p>Transformăm un cost de minimizat într-o recompensă de maximizat.</p>
+  </div>
+  <div class="symbol-list">
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/4a59a50cfa80.svg" alt="z(f)"/></b> — scorul final al alocării.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/175b581b10c1.svg" alt="I(f)"/></b> — interferența totală.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/4abf6c951f96.svg" alt="I_{\max}=\sum_{i<j}W_{ij}"/></b> — interferența maximă posibilă.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/26ea35eb21a6.svg" alt="10^{-5}"/></b> — termen numeric mic pentru stabilitate.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/f821abc5ae01.svg" alt="1-2\frac{I(f)}{I_{\max}+10^{-5}}"/></b> — trimite interferența mică spre <img class="mathimg inline" src="assets/formulas/b718118070bc.svg" alt="+1"/> și interferența mare spre <img class="mathimg inline" src="assets/formulas/e89235ad4164.svg" alt="-1"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/a6c0298472f2.svg" alt="\operatorname{clip}_{[-1,1]}"/></b> — limitează rezultatul în intervalul <img class="mathimg inline" src="assets/formulas/230ed9b51fe5.svg" alt="[-1,1]"/>.</div>
+  </div>
+  <div class="formula-card small">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/f629f0fc945a.svg" alt="\operatorname{clip}_{[-1,1]}(x)=\min(1,\max(-1,x))" /></div></div>
+    <p>Dacă <img class="mathimg inline" src="assets/formulas/994a15e1ccca.svg" alt="x>1"/>, rezultatul devine 1; dacă <img class="mathimg inline" src="assets/formulas/588b7a424983.svg" alt="x<-1"/>, devine -1; altfel rămâne <img class="mathimg inline" src="assets/formulas/8ab3a955fc97.svg" alt="x"/>.</p>
+  </div>
+  <div class="grid-3">
+    <div class="mini-card"><span class="badge green"><img class="mathimg inline" src="assets/formulas/51fdbeff9c67.svg" alt="I(f)=0"/></span><p>alocare fără interferență: <img class="mathimg inline" src="assets/formulas/6cf6c594a7a4.svg" alt="z(f)\approx 1"/></p></div>
+    <div class="mini-card"><span class="badge orange">intermediar</span><p>scor între -1 și 1</p></div>
+    <div class="mini-card"><span class="badge red">interferență mare</span><p><img class="mathimg inline" src="assets/formulas/4a59a50cfa80.svg" alt="z(f)"/> se apropie de -1</p></div>
+  </div>
+</section>
+
+</main>
+<footer class="footer">
+  <div class="container">
+    <p><strong>AlphaZero-FAP Docs</strong> · pagini de detaliu pentru prezentare. Fiecare formulă este explicată pe componente.</p>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

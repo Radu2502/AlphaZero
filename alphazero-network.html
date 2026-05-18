@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rețeaua AlphaZero</title>
+  <link rel="stylesheet" href="assets/style.css">
+  </head>
+<body>
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">AlphaZero-FAP</a>
+    <div class="nav-links">
+      <a href="mdp-rl.html">MDP &amp; RL</a>
+      <a href="alphazero-network.html">Rețea</a>
+      <a href="mcts-puct.html">MCTS</a>
+      <a href="fap-model.html">FAP</a>
+      <a href="alphazero-fap.html">Adaptare</a><a href="results.html">Rezultate</a>
+    </div>
+  </div>
+</nav>
+<main class="container">
+
+<section class="hero">
+  <div class="eyebrow">02 · modelul neural</div>
+  <h1>Rețeaua AlphaZero</h1>
+  <p class="lead">AlphaZero folosește o rețea neuronală cu două ieșiri: politica și valoarea. Aici sunt explicate formula, rolul lui <img class="mathimg inline" src="assets/formulas/5fe72ac9dbe8.svg" alt="\theta"/> și de ce ieșirile sunt utile pentru MCTS.</p>
+</section>
+
+<section id="network" class="section">
+  <h2>1. Formula centrală</h2>
+  <div class="formula-card">
+    <div class="math"><div class="mathimg display"><img src="assets/formulas/160443c84b93.svg" alt="f_\theta(s)=\left(p_\theta(s),v_\theta(s)\right)" /></div></div>
+    <p>Rețeaua primește o stare și produce două obiecte: o politică și o valoare.</p>
+  </div>
+
+  <div class="diagram-svg" aria-label="Diagrama rețelei cu două capete">
+    <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#eef4ff"/>
+        </marker>
+      </defs>
+
+      <!-- input stare s -->
+      <g>
+        <rect x="20" y="80" width="120" height="80" rx="14" fill="rgba(76,201,240,0.12)" stroke="#4cc9f0" stroke-width="1.6"/>
+        <text x="80" y="118" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" fill="#bdecff">stare</text>
+        <text x="80" y="142" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-style="italic" fill="#eef4ff">s</text>
+      </g>
+
+      <line x1="140" y1="120" x2="200" y2="120" stroke="#eef4ff" stroke-width="1.8" marker-end="url(#arr)"/>
+
+      <!-- network body: 3 layers -->
+      <g>
+        <rect x="210" y="40" width="270" height="160" rx="20" fill="rgba(179,136,255,0.10)" stroke="#b388ff" stroke-width="1.8"/>
+        <text x="345" y="62" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#e0ceff">RETEA  f θ</text>
+        <!-- layers of dots -->
+        <g fill="#eef4ff">
+          <!-- layer 1 -->
+          <circle cx="245" cy="100" r="6"/><circle cx="245" cy="125" r="6"/><circle cx="245" cy="150" r="6"/><circle cx="245" cy="175" r="6"/>
+          <!-- layer 2 -->
+          <circle cx="305" cy="90"  r="6"/><circle cx="305" cy="115" r="6"/><circle cx="305" cy="140" r="6"/><circle cx="305" cy="165" r="6"/><circle cx="305" cy="190" r="6"/>
+          <!-- layer 3 -->
+          <circle cx="365" cy="100" r="6"/><circle cx="365" cy="125" r="6"/><circle cx="365" cy="150" r="6"/><circle cx="365" cy="175" r="6"/>
+          <!-- layer 4 -->
+          <circle cx="425" cy="115" r="6"/><circle cx="425" cy="140" r="6"/><circle cx="425" cy="165" r="6"/>
+        </g>
+        <!-- edges between layers -->
+        <g stroke="rgba(179,136,255,0.45)" stroke-width="1" fill="none">
+          <line x1="245" y1="100" x2="305" y2="90"/><line x1="245" y1="100" x2="305" y2="115"/><line x1="245" y1="100" x2="305" y2="140"/>
+          <line x1="245" y1="125" x2="305" y2="115"/><line x1="245" y1="125" x2="305" y2="140"/><line x1="245" y1="125" x2="305" y2="165"/>
+          <line x1="245" y1="150" x2="305" y2="140"/><line x1="245" y1="150" x2="305" y2="165"/><line x1="245" y1="150" x2="305" y2="190"/>
+          <line x1="245" y1="175" x2="305" y2="165"/><line x1="245" y1="175" x2="305" y2="190"/>
+          <line x1="305" y1="90"  x2="365" y2="100"/><line x1="305" y1="115" x2="365" y2="100"/><line x1="305" y1="115" x2="365" y2="125"/>
+          <line x1="305" y1="140" x2="365" y2="125"/><line x1="305" y1="140" x2="365" y2="150"/><line x1="305" y1="165" x2="365" y2="150"/>
+          <line x1="305" y1="165" x2="365" y2="175"/><line x1="305" y1="190" x2="365" y2="175"/>
+          <line x1="365" y1="100" x2="425" y2="115"/><line x1="365" y1="125" x2="425" y2="115"/><line x1="365" y1="125" x2="425" y2="140"/>
+          <line x1="365" y1="150" x2="425" y2="140"/><line x1="365" y1="150" x2="425" y2="165"/><line x1="365" y1="175" x2="425" y2="165"/>
+        </g>
+      </g>
+
+      <!-- arrows to outputs -->
+      <line x1="485" y1="120" x2="540" y2="70"  stroke="#eef4ff" stroke-width="1.6" marker-end="url(#arr)"/>
+      <line x1="485" y1="120" x2="540" y2="180" stroke="#eef4ff" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <!-- policy output -->
+      <g>
+        <rect x="550" y="40" width="160" height="60" rx="14" fill="rgba(103,232,165,0.14)" stroke="#67e8a5" stroke-width="1.6"/>
+        <text x="630" y="65" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" fill="#c7ffe2">POLITICA  p θ (s)</text>
+        <text x="630" y="86" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-style="italic" fill="#a9b7d0">distribuție peste acțiuni</text>
+      </g>
+
+      <!-- value output -->
+      <g>
+        <rect x="550" y="150" width="160" height="60" rx="14" fill="rgba(255,184,107,0.14)" stroke="#ffb86b" stroke-width="1.6"/>
+        <text x="630" y="175" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" fill="#ffe0b6">VALOARE  v θ (s)</text>
+        <text x="630" y="196" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-style="italic" fill="#a9b7d0">scor în [−1, 1]</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="symbol-list">
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/212c982c1841.svg" alt="f_\theta"/></b> — rețeaua neuronală parametrizată.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/5fe72ac9dbe8.svg" alt="\theta"/></b> — toți parametrii rețelei: greutăți și biasuri.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/9ad354d3aa24.svg" alt="s"/></b> — starea de intrare.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/6d76c3770542.svg" alt="p_\theta(s)"/></b> — politica prezisă, distribuție peste acțiuni.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/9e7aae07f637.svg" alt="p_\theta(a\mid s)"/></b> — probabilitatea acțiunii <img class="mathimg inline" src="assets/formulas/6091c0763073.svg" alt="a"/> în starea <img class="mathimg inline" src="assets/formulas/9ad354d3aa24.svg" alt="s"/>.</div>
+    <div class="symbol"><b><img class="mathimg inline" src="assets/formulas/3bef667d8ffb.svg" alt="v_\theta(s)"/></b> — valoarea estimată a stării.</div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>2. Capul de politică și capul de valoare</h2>
+  <div class="grid-2">
+    <div class="card">
+      <span class="badge violet">Policy head</span>
+      <h3>Capul de politică</h3>
+      <p>Răspunde la întrebarea: <strong>ce acțiuni par promițătoare?</strong></p>
+      <div class="formula-card small">
+        <div class="math"><div class="mathimg display"><img src="assets/formulas/4e8b25395f2d.svg" alt="p_\theta(a\mid s)=\frac{\exp(\ell_\theta(s)_a)}{\sum_b \exp(\ell_\theta(s)_b)}" /></div></div>
+      </div>
+      <p><img class="mathimg inline" src="assets/formulas/2c273011cebb.svg" alt="\ell_\theta(s)_a"/> este logitul acțiunii <img class="mathimg inline" src="assets/formulas/6091c0763073.svg" alt="a"/>. Softmax transformă logiturile în probabilități pozitive care însumează 1.</p>
+    </div>
+    <div class="card">
+      <span class="badge green">Value head</span>
+      <h3>Capul de valoare</h3>
+      <p>Răspunde la întrebarea: <strong>cât de bună este starea?</strong></p>
+      <div class="formula-card small">
+        <div class="math"><div class="mathimg display"><img src="assets/formulas/aa364df48385.svg" alt="v_\theta(s)\in[-1,1]" /></div></div>
+      </div>
+      <p>În FAP, această valoare este compatibilă cu recompensa terminală normalizată.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>3. Pentru FAP: MLP, nu ResNet</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Jocuri pe tablă</h3>
+      <ul>
+        <li>tabla are structură 2D;</li>
+        <li>convoluțiile exploatează vecinătăți locale;</li>
+        <li>ResNet este natural.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>FAP</h3>
+      <ul>
+        <li>starea este un vector;</li>
+        <li>conține alocări și matricea <img class="mathimg inline" src="assets/formulas/6f5dc67cbdcd.svg" alt="W"/>;</li>
+        <li>MLP-ul procesează direct vectorul.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="footer">
+  <div class="container">
+    <p><strong>AlphaZero-FAP Docs</strong> · pagini de detaliu pentru prezentare. Fiecare formulă este explicată pe componente.</p>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
+</body>
+</html>
